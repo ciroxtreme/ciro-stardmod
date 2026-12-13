@@ -1,0 +1,30 @@
+name: Build SMAPILoader APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 9
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Install Android Workload
+        run: dotnet workload install android
+
+      - name: Build Launcher APK
+        run: dotnet publish Launcher/Launcher.csproj -c Release -f net9.0-android -p:AndroidPackageFormat=apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SMAPILoader-Launcher-APK
+          path: Launcher/bin/Release/net9.0-android/**/*.apk

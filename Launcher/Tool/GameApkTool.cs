@@ -45,13 +45,9 @@ internal static class GameApkTool
             if (CurrentPackageInfo == null)
                 return false;
 
-            //play store
+            //play store (also support single/modded APK without split APKs)
             if (IsGameFromPlayStore)
-            {
-                var version = CurrentPackageInfo.VersionName;
-                var splitApks = CurrentPackageInfo.ApplicationInfo?.SplitSourceDirs;
-                return splitApks?.Count == 2;
-            }
+                return !string.IsNullOrEmpty(BaseApkPath);
 
             //samsung
             return true;
@@ -70,7 +66,7 @@ internal static class GameApkTool
                     return null;
 
                 if (IsGameFromPlayStore)
-                    return CurrentPackageInfo.ApplicationInfo.SplitSourceDirs?.FirstOrDefault(path => path.Contains("split_config.arm64"));
+                    return CurrentPackageInfo.ApplicationInfo.SplitSourceDirs?.FirstOrDefault(path => path.Contains("split_config.arm64")) ?? BaseApkPath;
 
                 // Samsung: assemblies are in the base APK
                 return BaseApkPath;
@@ -94,7 +90,7 @@ internal static class GameApkTool
 
                 //play store
                 if (IsGameFromPlayStore)
-                    return CurrentPackageInfo.ApplicationInfo.SplitSourceDirs?.First(path => path.Contains("split_content"));
+                    return CurrentPackageInfo.ApplicationInfo.SplitSourceDirs?.FirstOrDefault(path => path.Contains("split_content")) ?? BaseApkPath;
 
                 //samsung
                 return BaseApkPath;
