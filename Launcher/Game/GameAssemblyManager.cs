@@ -23,6 +23,8 @@ internal class GameAssemblyManager
     {
         Console.WriteLine("Verify Assemblies");
         var assembliesOutputDirPath = AssembliesDirPath;
+        if (Directory.Exists(assembliesOutputDirPath))
+            Directory.Delete(assembliesOutputDirPath, true);
         FileTool.MakeSureDirectory(assembliesOutputDirPath);
 
         {
@@ -53,14 +55,23 @@ internal class GameAssemblyManager
             Console.WriteLine("done clone SMAPI Game Loader Assemblies");
         }
 
-        PublicizeAssembly(StardewValleyFilePath, "StardewValley.Menus.MobileFarmChooser", publicizeFields: true, publicizeMethods: true);
-        PublicizeAssembly(Path.Combine(AssembliesDirPath, MonoGameDLLFileName), "Microsoft.Xna.Framework.Game", publicizeFields: false, publicizeMethods: true, methodNameFilter: new[] { "Update", "Draw" });
+        var debugLogPath = Path.Combine(FileTool.ExternalFilesDir, "publicize_debug.log");
+        var monoFiles = Directory.GetFiles(assembliesOutputDirPath, "*MonoGame*.dll");
+        File.WriteAllText(debugLogPath, $"MonoGame files: {string.Join(", ", monoFiles)}\n");
+
+        PublicizeAssembly(StardewValleyFilePath, "StardewValley.Menus.MobileFarmChooser", publicizeFields: true, publicizeMethods: true, debugLogPath: debugLogPath);
+        PublicizeAssembly(Path.Combine(AssembliesDirPath, MonoGameDLLFileName), "Microsoft.Xna.Framework.Game", publicizeFields: false, publicizeMethods: true, methodNameFilter: new[] { "Update", "Draw" }, debugLogPath: debugLogPath);
     }
 
-    static void PublicizeAssembly(string dllPath, string targetTypeName, bool publicizeFields, bool publicizeMethods, string[]? methodNameFilter = null)
+    static void PublicizeAssembly(string dllPath, string targetTypeName, bool publicizeFields, bool publicizeMethods, string[]? methodNameFilter = null, string? debugLogPath = null)
     {
         if (!File.Exists(dllPath))
+        {
+            if (debugLogPath != null)
+                File.AppendAllText(debugLogPath, $"MISSING: {dllPath}\n");
+            ErrorDialogTool.Show(new FileNotFoundException("DLL not found", dllPath), $"Missing {Path.GetFileName(dllPath)}");
             return;
+        }
 
         Console.WriteLine($"Publicizing {Path.GetFileName(dllPath)} ({targetTypeName})");
         var tempPath = dllPath + ".public.tmp";
@@ -74,18 +85,34 @@ internal class GameAssemblyManager
                 ReadWrite = false
             };
 
+            bool foundType = false;
             using (var asm = AssemblyDefinition.ReadAssembly(dllPath, readerParams))
             {
                 foreach (var module in asm.Modules)
                 {
                     var targetType = module.GetType(targetTypeName);
                     if (targetType != null)
+                    {
+                        foundType = true;
                         PublicizeType(targetType, publicizeFields, publicizeMethods, methodNameFilter);
+                    }
                 }
                 asm.Write(tempPath);
             }
             File.Move(tempPath, dllPath, overwrite: true);
-            Console.WriteLine($"Done publicizing {Path.GetFileName(dllPath)}");
+
+            // Verify by re-reading
+            using (var verifyAsm = AssemblyDefinition.ReadAssembly(dllPath, new ReaderParameters { ReadWrite = false }))
+            {
+                var vt = verifyAsm.MainModule.GetType(targetTypeName);
+                var updateMethod = vt?.Methods.FirstOrDefault(m => m.Name == "Update");
+                var msg = $"Publicized {dllPath} | foundType={foundType} | Update.IsPublic={updateMethod?.IsPublic}\n";
+                Console.WriteLine(msg);
+                if (debugLogPath != null)
+                    File.AppendAllText(debugLogPath, msg);
+                if (!foundType || (methodNameFilter != null && updateMethod != null && !updateMethod.IsPublic))
+                    ErrorDialogTool.Show(new Exception(msg), "Publicize verification failed");
+            }
         }
         catch (Exception ex)
         {
