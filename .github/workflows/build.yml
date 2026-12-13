@@ -32,7 +32,7 @@ jobs:
       - name: Download Stardew APK & Extract Game DLLs
         run: |
           curl -sL "https://files.an1.co/stardew-valley_1.6.15.3-an1.com.apk" -o /tmp/stardew.apk
-          mkdir -p ../SMAPI-Android-1.6/src/DependenciesDll /tmp/extract
+          mkdir -p "$GITHUB_WORKSPACE/../SMAPI-Android-1.6/src/DependenciesDll" /tmp/extract
 
           cat << 'EOF' > /tmp/extract/extract.csproj
           <Project Sdk="Microsoft.NET.Sdk">
@@ -50,7 +50,7 @@ jobs:
           cat << 'EOF' > /tmp/extract/Program.cs
           using Xamarin.Android.AssemblyStore;
           var explorer = new AssemblyStoreExplorer("/tmp/stardew.apk", keepStoreInMemory: true);
-          var outDir = Path.GetFullPath("../SMAPI-Android-1.6/src/DependenciesDll");
+          var outDir = Path.GetFullPath("${{ github.workspace }}/../SMAPI-Android-1.6/src/DependenciesDll");
           var targets = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
               "StardewValley.dll",
               "StardewValley.GameData.dll",
@@ -74,12 +74,12 @@ jobs:
 
           dotnet run --project /tmp/extract/extract.csproj
           for f in StardewValley.dll StardewValley.GameData.dll MonoGame.Framework.dll; do
-            if [ ! -s "../SMAPI-Android-1.6/src/DependenciesDll/$f" ]; then
+            if [ ! -s "$GITHUB_WORKSPACE/../SMAPI-Android-1.6/src/DependenciesDll/$f" ]; then
               echo "ERROR: Missing or empty $f"
               exit 1
             fi
           done
-          ls -lh ../SMAPI-Android-1.6/src/DependenciesDll/
+          ls -lh "$GITHUB_WORKSPACE/../SMAPI-Android-1.6/src/DependenciesDll/"
           rm -rf /tmp/stardew.apk /tmp/extract
 
       - name: Build Launcher APK
