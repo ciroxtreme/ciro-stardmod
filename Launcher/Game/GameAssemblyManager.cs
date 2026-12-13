@@ -54,10 +54,10 @@ internal class GameAssemblyManager
         }
 
         PublicizeAssembly(StardewValleyFilePath, "StardewValley.Menus.MobileFarmChooser", publicizeFields: true, publicizeMethods: true);
-        PublicizeAssembly(Path.Combine(AssembliesDirPath, MonoGameDLLFileName), "Microsoft.Xna.Framework.Game", publicizeFields: false, publicizeMethods: true);
+        PublicizeAssembly(Path.Combine(AssembliesDirPath, MonoGameDLLFileName), "Microsoft.Xna.Framework.Game", publicizeFields: false, publicizeMethods: true, methodNameFilter: new[] { "Update", "Draw" });
     }
 
-    static void PublicizeAssembly(string dllPath, string targetTypeName, bool publicizeFields, bool publicizeMethods)
+    static void PublicizeAssembly(string dllPath, string targetTypeName, bool publicizeFields, bool publicizeMethods, string[]? methodNameFilter = null)
     {
         if (!File.Exists(dllPath))
             return;
@@ -80,7 +80,7 @@ internal class GameAssemblyManager
                 {
                     var targetType = module.GetType(targetTypeName);
                     if (targetType != null)
-                        PublicizeType(targetType, publicizeFields, publicizeMethods);
+                        PublicizeType(targetType, publicizeFields, publicizeMethods, methodNameFilter);
                 }
                 asm.Write(tempPath);
             }
@@ -94,7 +94,7 @@ internal class GameAssemblyManager
         }
     }
 
-    static void PublicizeType(TypeDefinition type, bool publicizeFields, bool publicizeMethods)
+    static void PublicizeType(TypeDefinition type, bool publicizeFields, bool publicizeMethods, string[]? methodNameFilter)
     {
         if (type.IsNested)
         {
@@ -119,13 +119,15 @@ internal class GameAssemblyManager
         {
             foreach (var method in type.Methods)
             {
+                if (methodNameFilter != null && !methodNameFilter.Contains(method.Name))
+                    continue;
                 if (!method.IsPublic)
                     method.IsPublic = true;
             }
         }
 
         foreach (var nested in type.NestedTypes)
-            PublicizeType(nested, publicizeFields, publicizeMethods);
+            PublicizeType(nested, publicizeFields, publicizeMethods, methodNameFilter);
     }
     public static Assembly LoadAssembly(string dllFileName)
     {
