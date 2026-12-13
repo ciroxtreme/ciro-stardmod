@@ -53,16 +53,17 @@ internal class GameAssemblyManager
             Console.WriteLine("done clone SMAPI Game Loader Assemblies");
         }
 
-        PublicizeAssembly(StardewValleyFilePath);
+        PublicizeAssembly(StardewValleyFilePath, "StardewValley.Menus.MobileFarmChooser", publicizeFields: true, publicizeMethods: true);
+        PublicizeAssembly(Path.Combine(AssembliesDirPath, MonoGameDLLFileName), "Microsoft.Xna.Framework.Game", publicizeFields: false, publicizeMethods: true);
     }
 
-    static void PublicizeAssembly(string dllPath)
+    static void PublicizeAssembly(string dllPath, string targetTypeName, bool publicizeFields, bool publicizeMethods)
     {
         if (!File.Exists(dllPath))
             return;
 
-        Console.WriteLine($"Publicizing {Path.GetFileName(dllPath)}");
-        var tempPath = Path.Combine(Path.GetDirectoryName(dllPath)!, "StardewValley.public.dll");
+        Console.WriteLine($"Publicizing {Path.GetFileName(dllPath)} ({targetTypeName})");
+        var tempPath = dllPath + ".public.tmp";
         try
         {
             var resolver = new DefaultAssemblyResolver();
@@ -77,9 +78,9 @@ internal class GameAssemblyManager
             {
                 foreach (var module in asm.Modules)
                 {
-                    var targetType = module.GetType("StardewValley.Menus.MobileFarmChooser");
+                    var targetType = module.GetType(targetTypeName);
                     if (targetType != null)
-                        PublicizeType(targetType);
+                        PublicizeType(targetType, publicizeFields, publicizeMethods);
                 }
                 asm.Write(tempPath);
             }
@@ -89,11 +90,11 @@ internal class GameAssemblyManager
         catch (Exception ex)
         {
             Console.WriteLine($"Error publicizing {Path.GetFileName(dllPath)}: {ex}");
-            ErrorDialogTool.Show(ex, "Error publicizing StardewValley.dll");
+            ErrorDialogTool.Show(ex, $"Error publicizing {Path.GetFileName(dllPath)}");
         }
     }
 
-    static void PublicizeType(TypeDefinition type)
+    static void PublicizeType(TypeDefinition type, bool publicizeFields, bool publicizeMethods)
     {
         if (type.IsNested)
         {
@@ -105,20 +106,26 @@ internal class GameAssemblyManager
             type.IsPublic = true;
         }
 
-        foreach (var field in type.Fields)
+        if (publicizeFields)
         {
-            if (!field.IsPublic)
-                field.IsPublic = true;
+            foreach (var field in type.Fields)
+            {
+                if (!field.IsPublic)
+                    field.IsPublic = true;
+            }
         }
 
-        foreach (var method in type.Methods)
+        if (publicizeMethods)
         {
-            if (!method.IsPublic)
-                method.IsPublic = true;
+            foreach (var method in type.Methods)
+            {
+                if (!method.IsPublic)
+                    method.IsPublic = true;
+            }
         }
 
         foreach (var nested in type.NestedTypes)
-            PublicizeType(nested);
+            PublicizeType(nested, publicizeFields, publicizeMethods);
     }
     public static Assembly LoadAssembly(string dllFileName)
     {
