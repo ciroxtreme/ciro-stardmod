@@ -65,7 +65,15 @@ internal class GameAssemblyManager
         var tempPath = Path.Combine(Path.GetDirectoryName(dllPath)!, "StardewValley.public.dll");
         try
         {
-            using (var asm = AssemblyDefinition.ReadAssembly(dllPath, new ReaderParameters { ReadWrite = false }))
+            var resolver = new DefaultAssemblyResolver();
+            resolver.AddSearchDirectory(AssembliesDirPath);
+            var readerParams = new ReaderParameters
+            {
+                AssemblyResolver = resolver,
+                ReadWrite = false
+            };
+
+            using (var asm = AssemblyDefinition.ReadAssembly(dllPath, readerParams))
             {
                 foreach (var module in asm.Modules)
                 {
