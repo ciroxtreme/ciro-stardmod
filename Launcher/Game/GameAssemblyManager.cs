@@ -77,8 +77,9 @@ internal class GameAssemblyManager
             {
                 foreach (var module in asm.Modules)
                 {
-                    foreach (var type in module.Types)
-                        PublicizeType(type);
+                    var targetType = module.GetType("StardewValley.Menus.MobileFarmChooser");
+                    if (targetType != null)
+                        PublicizeType(targetType);
                 }
                 asm.Write(tempPath);
             }
