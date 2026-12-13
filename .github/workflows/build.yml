@@ -60,8 +60,7 @@ jobs:
           foreach (var asm in explorer.Assemblies) {
               var name = asm.Name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ? asm.Name : asm.Name + ".dll";
               if (targets.Contains(name)) {
-                  using var fs = File.Create(Path.Combine(outDir, name));
-                  asm.ExtractImage(fs);
+                  asm.ExtractImage(outDir);
                   Console.WriteLine($"Extracted {name}");
                   count++;
               }
@@ -74,8 +73,14 @@ jobs:
 
           dotnet run --project /tmp/extract/extract.csproj
           for f in StardewValley.dll StardewValley.GameData.dll MonoGame.Framework.dll; do
-            if [ ! -s "$GITHUB_WORKSPACE/../SMAPI-Android-1.6/src/DependenciesDll/$f" ]; then
+            p="$GITHUB_WORKSPACE/../SMAPI-Android-1.6/src/DependenciesDll/$f"
+            if [ ! -s "$p" ]; then
               echo "ERROR: Missing or empty $f"
+              exit 1
+            fi
+            hdr=$(head -c 2 "$p")
+            if [ "$hdr" != "MZ" ]; then
+              echo "ERROR: $f does not have MZ header (got '$hdr')"
               exit 1
             fi
           done
