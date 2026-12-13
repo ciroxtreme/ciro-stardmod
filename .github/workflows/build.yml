@@ -20,6 +20,57 @@ jobs:
       - name: Install Android Workload
         run: dotnet workload install android
 
+      - name: Install Custom Mono Runtime
+        run: |
+          for dir in ~/.dotnet/packs/Microsoft.NETCore.App.Runtime.Mono.android-arm64/*/runtimes/android-arm64/native; do
+            if [ -d "$dir" ]; then
+              cp SharedLibs/native/arm64-v8a/libmonosgen-2.0.so "$dir/libmonosgen-2.0.so"
+              echo "Installed custom libmonosgen-2.0.so to $dir"
+            fi
+          done
+
+      - name: Download Stardew APK & Extract Game DLLs
+        run: |
+          curl -sL "https://files.an1.co/stardew-valley_1.6.15.3-an1.com.apk" -o /tmp/stardew.apk
+          unzip -j /tmp/stardew.apk lib/arm64-v8a/libassemblies.arm64-v8a.blob.so -d /tmp/blob
+          mkdir -p ../SMAPI-Android-1.6/src/DependenciesDll /tmp/extract
+
+          cat << 'EOF' > /tmp/extract/extract.csproj
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup>
+              <OutputType>Exe</OutputType>
+              <TargetFramework>net9.0</TargetFramework>
+              <ImplicitUsings>enable</ImplicitUsings>
+            </PropertyGroup>
+            <ItemGroup>
+              <ProjectReference Include="${{ github.workspace }}/AssemblyStore/AssemblyStore.csproj" />
+            </ItemGroup>
+          </Project>
+          EOF
+
+          cat << 'EOF' > /tmp/extract/Program.cs
+          using Xamarin.Android.AssemblyStore;
+          var explorer = new AssemblyStoreExplorer("/tmp/blob/libassemblies.arm64-v8a.blob.so");
+          var outDir = Path.GetFullPath("../SMAPI-Android-1.6/src/DependenciesDll");
+          var targets = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
+              "StardewValley.dll",
+              "StardewValley.GameData.dll",
+              "MonoGame.Framework.dll"
+          };
+          foreach (var asm in explorer.Assemblies) {
+              var name = asm.Name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ? asm.Name : asm.Name + ".dll";
+              if (targets.Contains(name)) {
+                  using var fs = File.Create(Path.Combine(outDir, name));
+                  asm.ExtractImage(fs);
+                  Console.WriteLine($"Extracted {name}");
+              }
+          }
+          EOF
+
+          dotnet run --project /tmp/extract/extract.csproj
+          ls -lh ../SMAPI-Android-1.6/src/DependenciesDll/
+          rm -rf /tmp/stardew.apk /tmp/blob /tmp/extract
+
       - name: Build Launcher APK
         run: dotnet publish Launcher/Launcher.csproj -c Release -f net9.0-android -p:AndroidPackageFormat=apk
 
