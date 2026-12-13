@@ -62,19 +62,26 @@ internal class GameAssemblyManager
             return;
 
         Console.WriteLine($"Publicizing {Path.GetFileName(dllPath)}");
-        var tempPath = dllPath + ".pub.tmp";
-        using (var asm = AssemblyDefinition.ReadAssembly(dllPath))
+        var tempPath = Path.Combine(Path.GetDirectoryName(dllPath)!, "StardewValley.public.dll");
+        try
         {
-            foreach (var module in asm.Modules)
+            using (var asm = AssemblyDefinition.ReadAssembly(dllPath, new ReaderParameters { ReadWrite = false }))
             {
-                foreach (var type in module.Types)
-                    PublicizeType(type);
+                foreach (var module in asm.Modules)
+                {
+                    foreach (var type in module.Types)
+                        PublicizeType(type);
+                }
+                asm.Write(tempPath);
             }
-            asm.Write(tempPath);
+            File.Move(tempPath, dllPath, overwrite: true);
+            Console.WriteLine($"Done publicizing {Path.GetFileName(dllPath)}");
         }
-        File.Copy(tempPath, dllPath, true);
-        File.Delete(tempPath);
-        Console.WriteLine($"Done publicizing {Path.GetFileName(dllPath)}");
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error publicizing {Path.GetFileName(dllPath)}: {ex}");
+            ErrorDialogTool.Show(ex, "Error publicizing StardewValley.dll");
+        }
     }
 
     static void PublicizeType(TypeDefinition type)
