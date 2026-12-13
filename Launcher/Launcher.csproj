@@ -87,32 +87,32 @@
 	</ItemGroup>
 	<ItemGroup>
 		<Reference Include="0Harmony">
-			<HintPath>..\SharedLibs\0Harmony.dll</HintPath>
+			<HintPath>../SharedLibs/0Harmony.dll</HintPath>
 		</Reference>
 		<Reference Include="MonoMod.Backports">
-			<HintPath>..\SharedLibs\MonoMod.Backports.dll</HintPath>
+			<HintPath>../SharedLibs/MonoMod.Backports.dll</HintPath>
 		</Reference>
 		<Reference Include="MonoMod.Core">
-			<HintPath>..\SharedLibs\MonoMod.Core.dll</HintPath>
+			<HintPath>../SharedLibs/MonoMod.Core.dll</HintPath>
 		</Reference>
 		<Reference Include="MonoMod.Iced">
-			<HintPath>..\SharedLibs\MonoMod.Iced.dll</HintPath>
+			<HintPath>../SharedLibs/MonoMod.Iced.dll</HintPath>
 		</Reference>
 		<Reference Include="MonoMod.ILHelpers">
-			<HintPath>..\SharedLibs\MonoMod.ILHelpers.dll</HintPath>
+			<HintPath>../SharedLibs/MonoMod.ILHelpers.dll</HintPath>
 		</Reference>
 		<Reference Include="MonoMod.Utils">
-			<HintPath>..\SharedLibs\MonoMod.Utils.dll</HintPath>
+			<HintPath>../SharedLibs/MonoMod.Utils.dll</HintPath>
 		</Reference>
 		<Reference Include="MonoGame.Framework">
-			<HintPath>..\..\SMAPI-Android-1.6\src\DependenciesDll\MonoGame.Framework.dll</HintPath>
+			<HintPath>../../SMAPI-Android-1.6/src/DependenciesDll/MonoGame.Framework.dll</HintPath>
 		</Reference>
 		<Reference Include="StardewValley">
-			<HintPath>..\..\SMAPI-Android-1.6\src\DependenciesDll\StardewValley.dll</HintPath>
+			<HintPath>../../SMAPI-Android-1.6/src/DependenciesDll/StardewValley.dll</HintPath>
 			<Private>False</Private>
 		</Reference>
 		<Reference Include="StardewValley.GameData">
-			<HintPath>..\..\SMAPI-Android-1.6\src\DependenciesDll\StardewValley.GameData.dll</HintPath>
+			<HintPath>../../SMAPI-Android-1.6/src/DependenciesDll/StardewValley.GameData.dll</HintPath>
 			<Private>False</Private>
 		</Reference>
 	</ItemGroup>
