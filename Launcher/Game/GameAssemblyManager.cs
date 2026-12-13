@@ -7,6 +7,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Reflection;
+using Mono.Cecil;
 using Xamarin.Android.AssemblyStore;
 
 namespace Launcher;
@@ -51,6 +52,57 @@ internal class GameAssemblyManager
             }
             Console.WriteLine("done clone SMAPI Game Loader Assemblies");
         }
+
+        PublicizeAssembly(StardewValleyFilePath);
+    }
+
+    static void PublicizeAssembly(string dllPath)
+    {
+        if (!File.Exists(dllPath))
+            return;
+
+        Console.WriteLine($"Publicizing {Path.GetFileName(dllPath)}");
+        var tempPath = dllPath + ".pub.tmp";
+        using (var asm = AssemblyDefinition.ReadAssembly(dllPath))
+        {
+            foreach (var module in asm.Modules)
+            {
+                foreach (var type in module.Types)
+                    PublicizeType(type);
+            }
+            asm.Write(tempPath);
+        }
+        File.Copy(tempPath, dllPath, true);
+        File.Delete(tempPath);
+        Console.WriteLine($"Done publicizing {Path.GetFileName(dllPath)}");
+    }
+
+    static void PublicizeType(TypeDefinition type)
+    {
+        if (type.IsNested)
+        {
+            if (!type.IsNestedPublic)
+                type.IsNestedPublic = true;
+        }
+        else if (!type.IsPublic)
+        {
+            type.IsPublic = true;
+        }
+
+        foreach (var field in type.Fields)
+        {
+            if (!field.IsPublic)
+                field.IsPublic = true;
+        }
+
+        foreach (var method in type.Methods)
+        {
+            if (!method.IsPublic)
+                method.IsPublic = true;
+        }
+
+        foreach (var nested in type.NestedTypes)
+            PublicizeType(nested);
     }
     public static Assembly LoadAssembly(string dllFileName)
     {
